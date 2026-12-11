@@ -16,8 +16,8 @@ export default function OpenGraphImage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        background: "linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0b1220 100%)",
-        color: "#f8fafc",
+        background: "linear-gradient(135deg, #0a0d0c 0%, #121817 50%, #080b0b 100%)",
+        color: "#efeeea",
         padding: "72px",
       }}
     >
@@ -27,13 +27,13 @@ export default function OpenGraphImage() {
             width: 62,
             height: 62,
             borderRadius: 14,
-            background: "#22c55e",
+            background: "#36ab8f",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             fontSize: 30,
             fontWeight: 700,
-            color: "#03120a",
+            color: "#04130f",
           }}
         >
           C
@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
         Enterprise RAG chatbots for modern products
       </div>
 
-      <div style={{ marginTop: 28, fontSize: 30, color: "#cbd5e1", maxWidth: 980 }}>
+      <div style={{ marginTop: 28, fontSize: 30, color: "#b4bcb9", maxWidth: 980 }}>
         Ingest content, embed your assistant, and monitor usage from one platform.
       </div>
     </div>,

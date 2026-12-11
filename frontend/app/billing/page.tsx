@@ -167,7 +167,7 @@ export default function BillingPage() {
           }
         },
         prefill: { email },
-        theme: { color: "#6366f1" },
+        theme: { color: "#0f766e" },
         modal: {
           ondismiss: () => setPaying(false),
         },

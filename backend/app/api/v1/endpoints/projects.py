@@ -305,7 +305,7 @@ async def get_project_config(
         id=str(project.id),
         name=project.name,
         title=settings.get("title", "Assistant"),
-        primary_color=settings.get("primary_color", "#4f46e5"),
+        primary_color=settings.get("primary_color", "#0f766e"),
         welcome_message=settings.get("welcome_message", "How can I help you today?"),
         starter_questions=settings.get("starter_questions", []),
         logo_url=settings.get("logo_url"),

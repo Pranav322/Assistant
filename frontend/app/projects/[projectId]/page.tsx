@@ -89,7 +89,7 @@ export default function ProjectDetailPage() {
 
   // Branding & UX State
   const [botTitle, setBotTitle] = useState("");
-  const [botColor, setBotColor] = useState("#4f46e5");
+  const [botColor, setBotColor] = useState("#0f766e");
   const [welcomeMessage, setWelcomeMessage] = useState("");
   const [starterQuestions, setStarterQuestions] = useState("");
   const [systemPrompt, setSystemPrompt] = useState("");
@@ -139,7 +139,7 @@ export default function ProjectDetailPage() {
       // Sync Branding State
       const s = project.settings || {};
       setBotTitle(s.title || "Assistant");
-      setBotColor(s.primary_color || "#4f46e5");
+      setBotColor(s.primary_color || "#0f766e");
       setWelcomeMessage(s.welcome_message || "How can I help you today?");
       setStarterQuestions((s.starter_questions || []).join("\n"));
       setSystemPrompt(
