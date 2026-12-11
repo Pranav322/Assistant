@@ -1,14 +1,58 @@
 version: '3.8'
 
+# Single-VM production stack: HTTPS proxy, API, worker, Redis, Postgres (pgvector).
+# Everything the app needs lives on this one machine; uploaded files go to
+# Cloudflare R2 and nightly database dumps are pushed there too
+# (scripts/backup_db.sh). Secrets come from backend/.env (never committed).
+
 networks:
   chatbot-network:
     driver: bridge
 
 volumes:
   redis_data:
+  postgres_data:
+  caddy_data:
+  caddy_config:
 
 services:
-  # Postgres service removed (using remote Neon DB)
+  # Automatic HTTPS (Let's Encrypt) for api.contextly.live -> the API container.
+  caddy:
+    image: caddy:2-alpine
+    container_name: chatbot-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - chatbot-network
+    depends_on:
+      - api
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatbot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chatbot
+      POSTGRES_USER: chatbot
+      # Read from backend/.env by docker compose.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in backend/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs once, on first start with an empty data directory.
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - chatbot-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatbot -d chatbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -35,14 +79,20 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
     networks:
       - chatbot-network
     env_file:
       - .env
     environment:
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      # Firebase service-account key; see FIREBASE_CREDENTIALS_PATH in .env.
+      - ./secrets/firebase.json:/run/secrets/firebase.json:ro
     ports:
-      - "8001:8000"
+      # Host-only: used by the deploy health check. Public traffic goes via Caddy.
+      - "127.0.0.1:8001:8000"
 
   worker:
     build:
@@ -52,6 +102,8 @@ services:
     restart: unless-stopped
     depends_on:
       redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     networks:
       - chatbot-network
