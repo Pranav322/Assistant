@@ -2,7 +2,7 @@
 // same scene tree can render light or dark: the Dark composition wraps the
 // tree in `.ct-dark` (see index.css) and every colour re-resolves.
 //
-// Mirrors the shadcn zinc tokens from frontend/app/globals.css, plus the
+// Mirrors frontend/app/globals.css (emerald primary + zinc neutrals), plus the
 // non-shadcn colours the demo needs (the fake Acme site, code syntax).
 // Numbers stay numbers — only colours are themed.
 

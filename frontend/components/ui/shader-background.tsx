@@ -2,20 +2,20 @@
 
 import { useEffect, useRef } from "react";
 
-// Matches app/globals.css tokens: dark keeps the deep navy/purple plasma
-// palette; light uses a pale lavender bg with the royal-indigo (--primary
-// ~236 77% 62%) line color so it reads on white. Read via .dark class +
+// Matches app/globals.css tokens: dark uses a deep green-black plasma
+// palette; light uses a pale mint bg with the deep-emerald (--primary
+// ~175 77% 26%) line color so it reads on white. Read via .dark class +
 // MutationObserver rather than useTheme(), which lags on first mount for
 // system-dark sessions (see hero-demo-video.tsx for the same bug).
 const DARK_THEME = {
-  bg1: [0.1, 0.1, 0.3, 1] as const,
-  bg2: [0.3, 0.1, 0.5, 1] as const,
-  line: [0.4, 0.2, 0.8, 1] as const,
+  bg1: [0.02, 0.08, 0.07, 1] as const,
+  bg2: [0.04, 0.2, 0.17, 1] as const,
+  line: [0.12, 0.62, 0.52, 1] as const,
 };
 const LIGHT_THEME = {
-  bg1: [0.96, 0.96, 0.99, 1] as const,
-  bg2: [0.9, 0.89, 0.98, 1] as const,
-  line: [0.29, 0.24, 0.93, 1] as const,
+  bg1: [0.96, 0.98, 0.97, 1] as const,
+  bg2: [0.88, 0.96, 0.93, 1] as const,
+  line: [0.06, 0.46, 0.43, 1] as const,
 };
 
 const VERTEX_SHADER_SOURCE = `

@@ -66,14 +66,14 @@ Copy and paste this complete example to test:
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #4f46e5;
+      background: #0f766e;
       color: white;
       border: none;
       padding: 14px 24px;
       border-radius: 50px;
       cursor: pointer;
       font-weight: 600;
-      box-shadow: 0 4px 20px rgba(79, 70, 229, 0.4);
+      box-shadow: 0 4px 20px rgba(15, 118, 110, 0.4);
     }
   </style>
 </head>

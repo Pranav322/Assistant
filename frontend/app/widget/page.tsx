@@ -415,7 +415,7 @@ function WidgetContent() {
   const showContent = isOpen || mode !== "popup";
 
   // Aesthetic Styles
-  const primaryColor = config?.primary_color || "#4f46e5";
+  const primaryColor = config?.primary_color || "#0f766e";
   const containerClasses = cn(
     "flex w-full flex-col bg-background text-foreground overflow-hidden font-sans",
     mode === "popup"

@@ -164,7 +164,7 @@ export function CustomizeTab({
                           triggerAutoSave();
                         }
                       }}
-                      placeholder="#4f46e5"
+                      placeholder="#0f766e"
                       className={cn(
                         !/^#[0-9A-Fa-f]{6}$/.test(botColor) &&
                           botColor !== "" &&
@@ -174,7 +174,7 @@ export function CustomizeTab({
                   </div>
                   {!/^#[0-9A-Fa-f]{6}$/.test(botColor) && botColor !== "" && (
                     <p className="text-destructive text-xs">
-                      Please enter a valid hex color (e.g., #4f46e5)
+                      Please enter a valid hex color (e.g., #0f766e)
                     </p>
                   )}
                 </div>

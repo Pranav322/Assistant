@@ -257,7 +257,7 @@ function PublicChat({ slug }: PublicChatProps) {
         }
     }
 
-    const primaryColor = config?.primary_color || "#4f46e5";
+    const primaryColor = config?.primary_color || "#0f766e";
 
     // --- Error / loading states ---
     if (pageState === "loading") {

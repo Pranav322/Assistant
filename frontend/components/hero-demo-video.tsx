@@ -38,8 +38,9 @@ export function HeroDemoVideo() {
       loop
       muted
       playsInline
-      preload="none"
-      {...{ loading: "lazy" }}
+      controls
+      // metadata (not "none") so the scrub bar shows the duration right away.
+      preload="metadata"
     />
   );
 }

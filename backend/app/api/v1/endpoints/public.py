@@ -152,7 +152,7 @@ async def get_public_chat_token(
     settings_data = project.settings or {}
     config = {
         "title": settings_data.get("title", "Assistant"),
-        "primary_color": settings_data.get("primary_color", "#4f46e5"),
+        "primary_color": settings_data.get("primary_color", "#0f766e"),
         "welcome_message": settings_data.get(
             "welcome_message", "How can I help you today?"
         ),
