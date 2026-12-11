@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { HeroDemoVideo } from "@/components/hero-demo-video";
-import { ShaderBackground } from "@/components/ui/shader-background";
-import { HomeAuthNav, HomeHeroAuthCTA } from "@/components/marketing-auth";
+import { ContextlyPipelineHero } from "@/components/contextly-pipeline-hero";
+import { HomeAuthNav } from "@/components/marketing-auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buildPageMetadata } from "@/lib/seo";
 import { TrustStrip } from "@/components/sections/trust-strip";
@@ -74,30 +73,10 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        <section className="relative isolate overflow-hidden border-b">
-          <div className="absolute inset-0 -z-10">
-            <ShaderBackground />
-            <div className="from-background pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t to-transparent" />
-          </div>
+        <section className="relative overflow-hidden border-b">
+          <ContextlyPipelineHero />
 
-          <div className="mx-auto w-full max-w-[1000px] px-4 pt-16 text-center sm:px-6 sm:pt-24 lg:px-8">
-            <Badge variant="secondary" className="mb-6 rounded-full px-4 py-1.5 font-normal">
-              Add a live chatbot to any website
-            </Badge>
-            <h1 className="font-display mx-auto max-w-3xl text-5xl font-bold tracking-tight text-balance sm:text-6xl md:text-7xl lg:leading-[1.05]">
-              Any website,{" "}
-              <span className="text-primary">a working chatbot</span> in minutes.
-            </h1>
-            <p className="text-muted-foreground mx-auto mt-6 max-w-xl text-lg leading-relaxed text-balance sm:text-xl">
-              Point Contextly at your docs, drop in one script tag, and a grounded AI chatbot
-              goes live on your site — no infrastructure to manage.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <HomeHeroAuthCTA />
-            </div>
-          </div>
-
-          <div className="mx-auto mt-14 w-full max-w-[1400px] px-4 sm:px-6 lg:mt-20 lg:px-8">
+          <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8">
             <div className="bg-background overflow-hidden rounded-t-2xl border border-b-0 shadow-2xl">
               <HeroDemoVideo />
             </div>
