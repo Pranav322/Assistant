@@ -68,6 +68,10 @@ CREATE TABLE projects (
     owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
 
+    -- Public hosted chat page (/chat/<slug>); added by migration a1b2c3d4e5f6
+    public_slug TEXT,
+    public_chat_enabled BOOLEAN NOT NULL DEFAULT true,
+
     -- Widget embedding: allowed origins for CSP + origin validation
     allowed_origins TEXT[] DEFAULT '{}',
     plan TEXT DEFAULT 'free',  -- 'free', 'pro', 'business', 'enterprise'
@@ -83,6 +87,7 @@ CREATE TABLE projects (
 );
 
 CREATE INDEX idx_projects_owner ON projects(owner_id);
+CREATE UNIQUE INDEX ix_projects_public_slug ON projects(public_slug);
 CREATE INDEX idx_projects_active ON projects(is_active) WHERE is_active = true;
 
 CREATE TRIGGER trg_projects_updated_at
@@ -99,6 +104,7 @@ CREATE TABLE api_keys (
 
     name TEXT,                              -- human-readable key name
     key_hash TEXT NOT NULL,                 -- bcrypt hash only
+    fast_hash TEXT,                         -- sha256 lookup hash; added by migration add_fast_hash
 
     scopes TEXT[] DEFAULT '{ingest,query}', -- permission scopes
     allowed_origins TEXT[] DEFAULT '{}',    -- per-key origin restriction
@@ -114,6 +120,7 @@ CREATE TABLE api_keys (
 );
 
 CREATE INDEX idx_api_keys_project ON api_keys(project_id);
+CREATE INDEX ix_api_keys_fast_hash ON api_keys(fast_hash);
 CREATE INDEX idx_api_keys_active ON api_keys(project_id)
     WHERE revoked_at IS NULL;
 

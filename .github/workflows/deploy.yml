@@ -23,14 +23,17 @@ jobs:
             cd ${{ secrets.VPS_PROJECT_PATH }}/backend
             echo "Fetching latest changes..."
             git fetch origin main
+            git checkout -q -f main
             git reset --hard origin/main
 
             echo "Rebuilding and restarting containers..."
             docker compose up -d --build
 
             echo "Waiting for API health check..."
-            for i in $(seq 1 15); do
+            for i in $(seq 1 30); do
               if curl -sf http://127.0.0.1:8001/health > /dev/null; then
+                echo "API is up; applying database migrations..."
+                docker compose exec -T api alembic upgrade head
                 echo "Deployment complete and healthy!"
                 exit 0
               fi

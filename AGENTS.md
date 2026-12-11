@@ -2,81 +2,66 @@
 
 ---
 
-## Waitlist mode (while the backend is offline)
+## Status: LIVE (since 2026-12-11)
 
-Since 2026-10-25 the Azure backend is down, so the site runs in **waitlist mode** instead of
-showing login screens that cannot work:
+The site is open to everyone again. Waitlist mode is **off**: `NEXT_PUBLIC_WAITLIST_MODE=off` is set for
+Production in Vercel. In code the default is still "waitlist on" (`frontend/lib/waitlist.ts`,
+`frontend/next.config.ts`), so a missing variable means the waitlist page.
 
-- `frontend/lib/waitlist.ts`: `WAITLIST_MODE` (on unless `NEXT_PUBLIC_WAITLIST_MODE=off`), plus `authHref()`/`authLabel()` used by every sign-in / sign-up / dashboard link.
-- `frontend/next.config.ts`: 307-redirects `/auth/*`, `/projects*`, `/billing*`, `/chat/*` to `/waitlist` while the mode is on.
-- `frontend/app/waitlist/page.tsx` + `components/waitlist-form.tsx`: the page. `lib/auth.ts` `isAuthenticated()` returns false in this mode so a stale token never shows "Go to Dashboard".
-- `frontend/app/api/waitlist/route.ts` proxies to the Cloudflare Worker in `waitlist-worker/` (Worker + D1, free tier). See `waitlist-worker/README.md` for reading the list.
-- **To go live again:** set `NEXT_PUBLIC_WAITLIST_MODE=off` in Vercel and redeploy (or flip the default in both `lib/waitlist.ts` and `next.config.ts`). `/widget` is untouched, so embeds on customer sites still need the API.
+- **Turn the waitlist back on:** change that Vercel variable to anything other than `off` (or delete it) and redeploy.
+  The Vercel CLI asks a human to approve removing variables. The Cloudflare Worker + D1 in `waitlist-worker/` still stores signups.
+- **Vercel from the terminal:** `cd frontend && npx vercel@latest env ls --environment production`, then
+  `npx vercel@latest redeploy <deployment-url>` to rebuild with new variables (project `frontend`, team `pranav322s-projects`).
 
 ## Infrastructure Overview
 
 ```
 User's Browser
-    │
-    ├─► contextly.live  (Vercel — Next.js frontend + widget iframe)
-    │       frontend/public/embed.js      ← loaded by customer sites
-    │       frontend/app/widget/page.tsx  ← widget iframe content
-    │
-    └─► api.contextly.live  (Caddy → Docker → FastAPI)
-            │
-            ├─ chatbot-api     (FastAPI, port 8001 on host → 8000 in container)
-            ├─ chatbot-worker  (Dramatiq async task worker)
-            ├─ chatbot-redis   (Redis 7, broker + cache, port 6379 localhost-only)
-            └─ Neon PostgreSQL (external, ap-southeast-1 / Singapore, pgvector enabled, not in Docker)
+    |
+    +--> contextly.live        Vercel (Next.js frontend + widget iframe)
+    |        frontend/public/embed.js      <- loaded by customer sites
+    |        frontend/app/widget/page.tsx  <- widget iframe content
+    |
+    +--> api.contextly.live    Cloudflare DNS (DNS-only) --> AWS EC2, Mumbai --> docker compose
+             caddy     :80/:443  automatic HTTPS, proxies to api
+             api       FastAPI (host 127.0.0.1:8001 -> container 8000)
+             worker    Dramatiq (ingestion / embeddings)
+             redis     broker + cache
+             postgres  pgvector/pgvector:pg16, initialised from backend/schema.sql
+
+External services
+    Cloudflare R2 bucket `rag-chatbot`   uploads, nightly DB dumps (backups/postgres/), marketing videos (marketing/)
+    Azure OpenAI `contextly-ai-in`       South India: gpt-4.1-mini (answers) + text-embedding-3-small (1536 dims)
+    Firebase Auth (project contextly-86e4d), Razorpay (billing)
 ```
 
 ---
 
-## VPS
+## Server (AWS)
 
-**Migrated from DigitalOcean to Azure (2026-08-14).** The DigitalOcean droplet (`pranawww`) was destroyed. A first Azure VM (`deepdoc-fix-vm`, `eastus`/Virginia) was also provisioned and is now **deallocated** (stopped, not deleted) after being replaced — it put the backend ~250-300ms further from the Neon DB (Singapore) than the old droplet ever was, causing slow logins/`/projects` loads. Current VM below fixes that.
+Moved from Azure to a single AWS VM on 2026-12-11 (the Azure subscriptions had been disabled).
 
 | Field | Value |
 |---|---|
-| Provider | Azure |
-| VM name | `latency-test-vm-in` |
-| Resource group | `latency-test-vm-in_group` |
-| Region | Central India (Pune) — chosen for proximity to Neon DB (`ap-southeast-1`) and to users |
-| IP | `20.192.11.41` |
-| Size | `Standard_D2s_v5` (2 vCPU, 8 GB RAM) |
-| Disk | 29 GB (~8 GB used) |
-| OS | Ubuntu 24.04 LTS |
-| SSH key | `~/Downloads/deepdoc-fix-vm_key.pem` (user `azureuser`, no passphrase) |
-| Project path | `/opt/Assistant` |
+| Provider / region | AWS, `ap-south-1` (Mumbai) |
+| Instance | `contextly-prod`, `i-09da315a08769571b`, `t4g.medium` (2 vCPU ARM, 4 GB), Ubuntu 24.04 arm64, 30 GB gp3 |
+| Public IP | Elastic IP `13.232.183.0` (DNS `api.contextly.live` A record, DNS-only / grey cloud) |
+| Firewall | security group `sg-0dbf0f232ba71a2a7`: tcp 22, 80, 443 only |
+| Protection | API termination protection on; IMDSv2 required; 2 GB swap; Docker logs capped at 10 MB x 3 |
+| Login | user `ubuntu`; admin key `~/.ssh/contextly-prod.pem` (owner's Mac only); CI uses a separate deploy key |
+| Project path | `/opt/Assistant` (public repo, cloned over https) |
 
-**SSH in:**
-```bash
-ssh -i ~/Downloads/deepdoc-fix-vm_key.pem azureuser@20.192.11.41
-```
+**SSH in:** `ssh -i ~/.ssh/contextly-prod.pem ubuntu@13.232.183.0`
 
-**Deallocated standby VM** (`deepdoc-fix-vm`, `eastus`, `DEEPDOC-FIX-VM_GROUP`, IP `20.127.165.189`): kept as a fallback, not deleted yet. Safe to delete once the Central India VM has run stable for a while.
+**Secrets (never in git):** `/opt/Assistant/backend/.env` and `/opt/Assistant/backend/secrets/firebase.json`, both mode 600.
+Copies of the values live in `~/.contextly/` on the owner's Mac.
 
-**Azure OpenAI**: also recreated fresh (the prior deployment was destroyed alongside DigitalOcean). Chat model is `gpt-5-mini` (reasoning model — requires `max_completion_tokens` not `max_tokens`, and only supports default `temperature=1`; see `app/services/retrieval.py`). Embedding model is `text-embedding-3-small` (1536 dims, matches `schema.sql`/`retrieval.md`).
-
----
-
-## Caddy (Reverse Proxy)
-
-Config: `/etc/caddy/Caddyfile`
-```
-api.contextly.live {
-    reverse_proxy 127.0.0.1:8001
-}
-```
-Caddy handles TLS automatically (Let's Encrypt). Systemd service: `caddy`.
-
-⚠️ `watch.contextly.live` DNS points here too but has **no Caddy block yet** — Grafana/Prometheus (`backend/docker-compose.observability.yml`, Grafana on host port `3001`, default `admin`/`admin`) were never brought up on this VM. Deferred; add a `watch.contextly.live { reverse_proxy 127.0.0.1:3001 }` block and `docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d` when observability is prioritized. Change the Grafana password before exposing it publicly.
-
-**Diagnose:**
-```bash
-systemctl status caddy
-journalctl -u caddy -n 50
-```
+**Azure AI:** resource group `contextly-ai`, account `contextly-ai-in` (kind OpenAI, South India) in the
+`pranav@deepdoc.tech` subscription (Pay-As-You-Go). Deployments are named exactly `gpt-4.1-mini` and
+`text-embedding-3-small`; `AZURE_OPENAI_API_VERSION=2025-04-01-preview` (the code default `2023-05-15` is too old).
+Switching the chat model to another Azure model is a config change; switching providers (e.g. AWS Bedrock) needs a code
+change in `app/services/{embedding,chat,retrieval}.py`. Keep embeddings on `text-embedding-3-small` unless you are ready to
+re-embed everything (the DB column is `Vector(1536)`).
 
 ---
 
@@ -86,64 +71,48 @@ File: `/opt/Assistant/backend/docker-compose.yml`
 
 | Container | Image | Role | Port |
 |---|---|---|---|
-| `chatbot-redis` | `redis:7-alpine` | Message broker + cache | `127.0.0.1:6379` |
-| `chatbot-api` | `backend-api` (built) | FastAPI HTTP server | `0.0.0.0:8001` |
-| `chatbot-worker` | `backend-worker` (built) | Dramatiq task worker | none |
+| `chatbot-caddy` | `caddy:2-alpine` | HTTPS proxy, config in `backend/Caddyfile` | 80, 443 |
+| `chatbot-api` | built from `Dockerfile.api` | FastAPI (4 uvicorn workers) | `127.0.0.1:8001` |
+| `chatbot-worker` | built from `Dockerfile.worker` | Dramatiq (`--processes 1 --threads 4`) | none |
+| `chatbot-redis` | `redis:7-alpine` | broker + cache | `127.0.0.1:6379` |
+| `chatbot-postgres` | `pgvector/pgvector:pg16` | database (volume `backend_postgres_data`) | internal only |
 
-Worker runs: `dramatiq app.worker app.worker.tasks --processes 1 --threads 4`
-(`--processes 1` critical — 4 processes each load ML stack, exceeds 2 GB RAM)
-
-**Common commands:**
 ```bash
 cd /opt/Assistant/backend
-
-sudo docker compose ps                    # container status
-sudo docker compose logs chatbot-api -f   # live API logs
-sudo docker compose logs chatbot-worker -f # live worker logs
-sudo docker stats --no-stream             # memory per container
-sudo docker compose up -d --build         # rebuild + redeploy (no down needed)
-sudo docker compose restart api           # restart just API
+docker compose ps
+docker compose logs api -f            # also: worker, caddy, postgres
+docker compose up -d --build          # rebuild + redeploy
+docker compose restart api
+docker compose exec -T postgres psql -U chatbot -d chatbot
 ```
 
-**Env file:** `/opt/Assistant/backend/.env` (gitignored, must be managed manually on VPS)
+**Database schema:** a brand-new database is created from `backend/schema.sql` (compose runs it once on an empty data
+directory). After that, every deploy runs `alembic upgrade head`. When you add a migration, also update `schema.sql` so a
+fresh install matches (a stale `schema.sql` caused a "column does not exist" outage on first launch).
+
+**Backups:** cron on the server runs `backend/scripts/backup_db.sh` at 03:17 UTC and uploads a gzipped `pg_dump` to
+`r2://rag-chatbot/backups/postgres/`. The restore command is in the script header. Add an R2 lifecycle rule if old dumps
+should expire.
 
 ---
 
 ## Deploy Pipeline
 
 ```
-git push origin main
-    │
-    └─► GitHub Actions (.github/workflows/deploy.yml)
-            triggers on: push to main with backend/** changes OR workflow_dispatch
-            runner: ubuntu-latest
-            environment: deploy-ssh
-            │
-            └─► appleboy/ssh-action@v1.0.3
-                    secrets: VPS_HOST, VPS_USERNAME (azureuser), VPS_SSH_KEY, VPS_PROJECT_PATH
-                    script (hardened 2026-08-14 — set -euo pipefail, fetch+reset instead of pull,
-                            real post-deploy health check against /health, fails loudly + prints
-                            container logs instead of silently reporting success on a bad deploy):
-                        set -euo pipefail
-                        cd $VPS_PROJECT_PATH/backend
-                        git fetch origin main
-                        git reset --hard origin/main
-                        docker compose up -d --build
-                        # polls http://127.0.0.1:8001/health for ~30s, exits 1 with logs if unhealthy
+git push / merge to main
+    |
+    +--> GitHub Actions: .github/workflows/deploy.yml  (only when backend/** changed, or workflow_dispatch)
+            environment: deploy-ssh   secrets: VPS_HOST, VPS_USERNAME (ubuntu), VPS_SSH_KEY (CI-only key), VPS_PROJECT_PATH
+            ssh -> git checkout main + reset to origin/main -> docker compose up -d --build
+                -> wait for http://127.0.0.1:8001/health -> alembic upgrade head
 ```
 
-**Frontend deploy:** Vercel auto-deploys on push to `main` — no config needed (any push to `main` triggers it, not path-filtered like the backend one).
+**Frontend deploy:** Vercel builds every push to `main` (not path-filtered).
 
-**Check deploy status:**
 ```bash
 gh run list --limit 5
 gh run view <run-id> --log-failed
-```
-
-**GitHub secrets to verify if deploy breaks:**
-```bash
 gh secret list --env deploy-ssh
-# Required: VPS_HOST=20.192.11.41, VPS_USERNAME=azureuser, VPS_SSH_KEY, VPS_PROJECT_PATH=/opt/Assistant
 ```
 
 ---
@@ -156,10 +125,10 @@ gh secret list --env deploy-ssh
 | Language | Python 3.11 |
 | Framework | FastAPI + Uvicorn |
 | ORM | SQLAlchemy 2 async (asyncpg driver) |
-| DB | Neon PostgreSQL + pgvector (`ap-southeast-1`, external, not on Azure) |
+| DB | PostgreSQL 16 + pgvector, in docker compose on the VM (nightly dump to R2) |
 | Cache/Broker | Redis 7 |
 | Task queue | Dramatiq |
-| LLM | Azure OpenAI (`gpt-5-mini` via `AZURE_DEPLOYMENT_NAME`) |
+| LLM | Azure OpenAI (`gpt-4.1-mini` via `AZURE_DEPLOYMENT_NAME`) |
 | Embeddings | Azure OpenAI (`text-embedding-3-small`, 1536 dims) |
 | Auth | Firebase Admin SDK (user auth) + bcrypt API keys + JWT widget tokens |
 | Package manager | `uv` (pyproject.toml / uv.lock) |
@@ -182,32 +151,37 @@ gh secret list --env deploy-ssh
 
 ---
 
-## Required `.env` on VPS
+## Required `.env` on the server
+
+File: `/opt/Assistant/backend/.env` (mode 600, gitignored). Compose and the containers read it as-is, so **do not quote values**
+(quoted JSON values break Pydantic parsing).
 
 ```
-DATABASE_URL=postgresql+asyncpg://...         # Neon connection string
-REDIS_URL=redis://redis:6379/0
-JWT_SECRET=...
 ENVIRONMENT=production
-AZURE_OPENAI_API_KEY=...
-AZURE_OPENAI_ENDPOINT=https://....openai.azure.com/
-AZURE_OPENAI_API_VERSION=2024-02-15-preview
-AZURE_DEPLOYMENT_NAME=gpt-5-mini
-AZURE_EMBEDDING_DEPLOYMENT_NAME=text-embedding-3-small
-AZURE_EMBEDDING_API_KEY=...
-AZURE_EMBEDDING_ENDPOINT=https://....services.ai.azure.com
-AZURE_EMBEDDING_API_VERSION=2024-12-01-preview
-BACKEND_CORS_ORIGINS=["https://contextly.live","https://www.contextly.live","http://localhost:3000"]
+POSTGRES_PASSWORD=...                       # also used inside DATABASE_URL
+DATABASE_URL=postgresql+asyncpg://chatbot:<POSTGRES_PASSWORD>@postgres:5432/chatbot
+REDIS_URL=redis://redis:6379/0
+JWT_SECRET=...   ADMIN_API_KEY=...
+BACKEND_CORS_ORIGINS=["https://contextly.live","https://www.contextly.live"]
 WIDGET_PUBLIC_ORIGIN=https://contextly.live
+FIREBASE_CREDENTIALS_PATH=/run/secrets/firebase.json   # file mounted from backend/secrets/firebase.json
+AZURE_OPENAI_ENDPOINT=https://contextly-ai-in.openai.azure.com/
+AZURE_OPENAI_API_KEY=...
+AZURE_OPENAI_API_VERSION=2025-04-01-preview
+AZURE_DEPLOYMENT_NAME=gpt-4.1-mini
+AZURE_EMBEDDING_DEPLOYMENT_NAME=text-embedding-3-small
+S3_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com
+S3_BUCKET=rag-chatbot   S3_ACCESS_KEY_ID=...   S3_SECRET_ACCESS_KEY=...   S3_PUBLIC_URL=https://pub-....r2.dev
+RAZORPAY_KEY_ID=...   RAZORPAY_KEY_SECRET=...      # billing is inactive until these are set
 ```
 
-⚠️ **Do NOT wrap values in single quotes** — Docker passes them literally, breaking Pydantic JSON parsing.
+Changing `.env` needs `docker compose up -d` (not just `restart`) to take effect.
 
-⚠️ **Firebase credentials filename**: `FIREBASE_CREDENTIALS_PATH` is *not actually set* in the real `.env`. `app/core/config.py`'s default is the literal filename `contextly-86e4d-firebase-adminsdk-fbsvc-ee1a051661.json`, expected at `/app/<that name>` inside the container (`Dockerfile.api` does `COPY . .` from `backend/`, so the JSON file must exist under `backend/` with that exact name at build time). Renaming it (e.g. to `firebase-credentials.json`) without also setting `FIREBASE_CREDENTIALS_PATH` breaks Firebase Admin SDK init silently (auth still returns 200, but every request logs "Firebase initialization skipped or failed").
+**DB engine settings** (`app/api/deps.py`): `pool_pre_ping` and `echo` are `False`; the database is now on the same
+machine, so this is no longer a latency trade-off, but there is no reason to turn them on.
 
-⚠️ **DB engine settings** (`app/api/deps.py`): `pool_pre_ping` and `echo` are `False` (as of 2026-08-14) — `pool_pre_ping=True` forces an extra network round trip before every query, which is expensive given the DB isn't co-located with the VM (see VPS section). Don't re-enable without a reason; workers already ran fine without it (`app/worker/db.py`).
-
-⚠️ **JWT_SECRET**: rotated 2026-08-14 off the old dev placeholder value. If you need to rotate again, all existing sessions/widget tokens invalidate immediately — widget tokens auto-refresh so they self-heal fast, user sessions require re-login.
+**JWT_SECRET:** rotating it invalidates all sessions and widget tokens immediately (widget tokens refresh themselves,
+users must sign in again).
 
 ---
 
@@ -215,13 +189,14 @@ WIDGET_PUBLIC_ORIGIN=https://contextly.live
 
 ### API down / 502
 ```bash
-ssh -i ~/Downloads/deepdoc-fix-vm_key.pem azureuser@20.192.11.41
-sudo docker compose -f /opt/Assistant/backend/docker-compose.yml ps
-sudo docker logs chatbot-api --tail 50
+ssh -i ~/.ssh/contextly-prod.pem ubuntu@13.232.183.0
+cd /opt/Assistant/backend && docker compose ps
+docker logs chatbot-api --tail 50
 # Common causes:
 # 1. .env has bad formatting (single-quoted JSON values → Pydantic parse error)
-# 2. DB connection failed (check DATABASE_URL, Neon dashboard)
-# 3. Containers stopped — run: docker compose up -d
+# 2. DB connection failed (docker compose ps postgres; check POSTGRES_PASSWORD matches DATABASE_URL)
+# 3. 'column ... does not exist' -> run: docker compose exec -T api alembic upgrade head (and keep schema.sql in sync)
+# 4. Containers stopped — run: docker compose up -d
 ```
 
 ### Worker not processing ingestion jobs
@@ -242,9 +217,8 @@ sudo docker logs chatbot-worker --tail 80
 free -h                     # check memory usage
 sudo docker stats --no-stream    # per-container memory
 dmesg | grep -i "oom\|killed process" | tail -10
-# No swapfile configured on this VM (Standard_D2s_v5, 8GB RAM) — the old
-# DigitalOcean droplet needed a 2GB swapfile because it only had 2GB RAM.
-# Add one if memory pressure shows up here.
+# The VM has 4 GB RAM plus a 2 GB swapfile (t4g.medium). Normal use is about 1.3 GB.
+# If memory gets tight, drop the API to `--workers 2` or resize the instance.
 # If worker baseline > 400MB something is leaking
 ```
 
@@ -302,7 +276,7 @@ API receives file upload
                                 │     ├─ extract text (PDF/HTML/text)
                                 │     ├─ chunk text
                                 │     ├─ generate embeddings (Azure OpenAI)
-                                │     ├─ store chunks + embeddings in Neon DB
+                                │     ├─ store chunks + embeddings in Postgres
                                 │     └─ mark source.status = "completed"
                                 └─ disposes engine (await engine.dispose())
 ```
