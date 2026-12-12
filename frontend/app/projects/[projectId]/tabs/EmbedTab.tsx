@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/api";
 import { getToken } from "@/lib/auth";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 import type { ApiKey } from "../types";
@@ -338,7 +339,10 @@ export function EmbedTab({
                   size="sm"
                   variant="outline"
                   className="h-7 flex-1 text-xs"
-                  onClick={() => void navigator.clipboard.writeText(publicUrl)}
+                  onClick={() => {
+                    void navigator.clipboard.writeText(publicUrl);
+                    toast.success("Link copied");
+                  }}
                 >
                   Copy link
                 </Button>

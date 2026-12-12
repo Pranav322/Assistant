@@ -216,8 +216,8 @@ export function useProjectActions(params: Params) {
       if (!token) return;
 
       try {
-        await apiRequest(`/projects/${projectId}/api-keys/${keyId}`, {
-          method: "DELETE",
+        await apiRequest(`/projects/${projectId}/api-keys/${keyId}/revoke`, {
+          method: "POST",
           token,
         });
         mutate(`/projects/${projectId}/api-keys`);
