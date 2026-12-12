@@ -46,7 +46,9 @@ async def test_process_ingestion_task_logic(db):
         mock_session_factory = MagicMock()
         mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=db)
         mock_session_factory.return_value.__aexit__ = AsyncMock(return_value=None)
-        with patch("app.worker.tasks.create_worker_engine") as mock_create_engine, patch(
+        with patch(
+            "app.worker.tasks.create_worker_engine"
+        ) as mock_create_engine, patch(
             "app.worker.tasks.create_worker_session_factory",
             return_value=mock_session_factory,
         ):

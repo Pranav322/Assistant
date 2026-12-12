@@ -20,3 +20,6 @@ site/
 .codewiki_manifest.json
 .agents/
 skills-lock.json
+
+# Server-only secrets (Firebase key etc.), never committed
+backend/secrets/

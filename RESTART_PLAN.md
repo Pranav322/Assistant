@@ -1,5 +1,9 @@
 # Restarting Contextly after the Azure shutdown
 
+> **RESOLVED 2026-12-11.** The backend is live again on one AWS VM (Mumbai) with Postgres in docker compose, Azure OpenAI in South India
+> and Cloudflare R2 for files. This file is kept only as history; the current setup is in `AGENTS.md`.
+
+
 Written 2026-10-25 from a read-only audit. Nothing in this repo was changed except this file.
 
 > **Interim (2026-10-25):** the site shows a waitlist page instead of login while the backend is down; emails are collected by a Cloudflare Worker + D1 (`waitlist-worker/`). See AGENTS.md "Waitlist mode" for how to turn it off.
