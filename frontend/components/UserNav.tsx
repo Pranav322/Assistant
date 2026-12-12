@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CreditCard, LogOut, Settings } from "lucide-react";
+import { CreditCard, FolderKanban, LogOut } from "lucide-react";
 import { clearToken, getUserEmail } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -89,13 +89,13 @@ export function UserNav() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => router.push("/projects")}>
+            <FolderKanban className="mr-2 h-4 w-4" />
+            <span>Projects</span>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => router.push("/billing")}>
             <CreditCard className="mr-2 h-4 w-4" />
             <span>Billing</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>Settings</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

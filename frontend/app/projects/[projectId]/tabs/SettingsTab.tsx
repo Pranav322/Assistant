@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Key, Loader2, Trash2 } from "lucide-react";
 
 import {
@@ -12,18 +13,56 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 
 type Props = {
+  projectName: string;
+  onRename: (name: string) => Promise<void>;
   usage: { requests: number; tokens: number; limit?: number } | undefined;
   deleteProject: () => void;
   deletingProject: boolean;
 };
 
-export function SettingsTab({ usage, deleteProject, deletingProject }: Props) {
+export function SettingsTab({
+  projectName,
+  onRename,
+  usage,
+  deleteProject,
+  deletingProject,
+}: Props) {
+  const [name, setName] = useState(projectName);
+  const [saving, setSaving] = useState(false);
+
   return (
     <TabsContent value="advanced" className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Name</CardTitle>
+          <CardDescription>What this chatbot is called in your dashboard.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            className="flex gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSaving(true);
+              try {
+                await onRename(name);
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <Input value={name} onChange={(e) => setName(e.target.value)} className="h-10" />
+            <Button type="submit" disabled={saving || !name.trim() || name.trim() === projectName}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
       <Card className="from-primary/5 to-primary/10 border-primary/20 bg-gradient-to-r">
         <CardHeader>
           <CardTitle className="text-primary flex items-center gap-2">
