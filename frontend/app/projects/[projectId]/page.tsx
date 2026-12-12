@@ -159,20 +159,6 @@ export default function ProjectDetailPage() {
     };
   }, [project, setTitle, setBackHref, setProjectName]);
 
-  // Clear freshKey when tab changes or after 30 seconds
-  useEffect(() => {
-    setFreshKey(null);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (freshKey?.api_key) {
-      const timer = setTimeout(() => {
-        setFreshKey(null);
-      }, 30000); // Clear after 30 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [freshKey]);
-
   const generateWidgetToken = useCallback(async () => {
     setTokenError("");
     setWidgetToken(null);

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { TabsContent } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/api";
 import { getToken } from "@/lib/auth";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 import type { ApiKey, Source } from "../types";
@@ -305,7 +306,10 @@ export function SetupTab(props: Props) {
               <Button
                 variant="outline"
                 disabled={!hasContent}
-                onClick={() => void navigator.clipboard.writeText(publicUrl)}
+                onClick={() => {
+                  void navigator.clipboard.writeText(publicUrl);
+                  toast.success("Link copied");
+                }}
               >
                 Copy link
               </Button>

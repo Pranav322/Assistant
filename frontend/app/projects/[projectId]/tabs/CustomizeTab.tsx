@@ -396,6 +396,11 @@ export function CustomizeTab({
                   </>
                 )}
               </Button>
+              {tokenError && (
+                <p className="text-destructive mt-2 text-xs">
+                  Preview unavailable: {tokenError}. Add this site under Advanced, then reload.
+                </p>
+              )}
             </div>
           </Card>
         </div>

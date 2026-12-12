@@ -13,6 +13,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
 import { useNavbar } from "@/components/NavbarContext";
 
+// The dashboard's own origin: with an empty list the backend rejects every widget token,
+// which breaks the chat preview for projects created without a website.
+const DEFAULT_ORIGIN = "https://contextly.live";
+
 type Project = {
   id: string;
   name: string;
@@ -76,7 +80,7 @@ export default function ProjectsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          allowed_origins: normalizedOrigin ? [normalizedOrigin] : [],
+          allowed_origins: [normalizedOrigin || DEFAULT_ORIGIN],
         }),
       });
       setName("");
