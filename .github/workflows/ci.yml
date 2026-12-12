@@ -10,6 +10,8 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    # A hung test must not burn hours of runner time.
+    timeout-minutes: 20
     
     services:
       redis:
@@ -69,6 +71,7 @@ jobs:
       #   run: uv run mypy .
 
       - name: Run Tests
+        timeout-minutes: 10
         env:
           DATABASE_URL: postgresql+asyncpg://chatbot_user:test_password@localhost:5432/chatbot_test
           REDIS_URL: redis://localhost:6379/0

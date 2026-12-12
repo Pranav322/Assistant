@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -6,6 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.ingestion import stream_ingestion_status
 from app.core.security import create_access_token, generate_api_key, hash_api_key
 from app.models import ApiKey, Project, Source, User
 
@@ -162,22 +164,30 @@ async def test_ingestion_stream_endpoint_ready_event(
     db.add(api_key)
     await db.commit()
 
-    async with client.stream(
-        "GET",
-        f"/api/v1/ingestion/stream?project_id={project.id}",
-        headers={"X-API-Key": api_key_value},
-    ) as response:
-        assert response.status_code == 200
-        assert response.headers["content-type"].startswith("text/event-stream")
+    # httpx's ASGITransport waits for the whole response body, and this endpoint
+    # streams forever, so going through `client.stream` never returns. Call the
+    # endpoint directly and read only the first event.
+    pubsub = MagicMock()
+    pubsub.subscribe = AsyncMock()
+    pubsub.unsubscribe = AsyncMock()
+    pubsub.aclose = AsyncMock()
+    redis_client = MagicMock()
+    redis_client.pubsub.return_value = pubsub
+    request = MagicMock()
+    request.is_disconnected = AsyncMock(return_value=True)
+    response = await stream_ingestion_status(
+        project_id=project.id,
+        request=request,
+        redis_client=redis_client,
+        auth=None,
+    )
+    assert response.media_type == "text/event-stream"
 
-        first_payload = ""
-        async for chunk in response.aiter_text():
-            first_payload += chunk
-            if "event: ready" in first_payload:
-                break
+    first_payload = await asyncio.wait_for(response.body_iterator.__anext__(), 5)
+    await response.body_iterator.aclose()
 
-        assert "event: ready" in first_payload
-        assert str(project.id) in first_payload
+    assert "event: ready" in first_payload
+    assert str(project.id) in first_payload
 
 
 @pytest.mark.asyncio

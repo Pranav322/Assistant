@@ -198,12 +198,16 @@ async def test_pdf_ingestion_completes_without_restart(db):
         from app.worker.tasks import process_ingestion_async
 
         # Mock the session to use our test db
-        with patch("app.worker.tasks.WorkerAsyncSessionLocal") as MockSessionFactory:
-            # WorkerAsyncSessionLocal() returns the session factory
-            mock_session_factory = MagicMock()
-            mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=db)
-            mock_session_factory.return_value.__aexit__ = AsyncMock(return_value=None)
-            MockSessionFactory.return_value = mock_session_factory
+        mock_session_factory = MagicMock()
+        mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=db)
+        mock_session_factory.return_value.__aexit__ = AsyncMock(return_value=None)
+        with patch(
+            "app.worker.tasks.create_worker_engine"
+        ) as mock_create_engine, patch(
+            "app.worker.tasks.create_worker_session_factory",
+            return_value=mock_session_factory,
+        ):
+            mock_create_engine.return_value.dispose = AsyncMock()
 
             # Execute the worker task
             await process_ingestion_async(
@@ -272,13 +276,16 @@ async def test_url_fetch_failure_handling(db):
         # Return None content to simulate fetch failure without crashing
         mock_fetch.return_value = (None, None, None)
 
-        with patch("app.worker.tasks.WorkerAsyncSessionLocal") as MockSessionFactory:
-            # WorkerAsyncSessionLocal() returns the session factory
-            # session_factory() returns the async context manager
-            mock_session_factory = MagicMock()
-            mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=db)
-            mock_session_factory.return_value.__aexit__ = AsyncMock(return_value=None)
-            MockSessionFactory.return_value = mock_session_factory
+        mock_session_factory = MagicMock()
+        mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=db)
+        mock_session_factory.return_value.__aexit__ = AsyncMock(return_value=None)
+        with patch(
+            "app.worker.tasks.create_worker_engine"
+        ) as mock_create_engine, patch(
+            "app.worker.tasks.create_worker_session_factory",
+            return_value=mock_session_factory,
+        ):
+            mock_create_engine.return_value.dispose = AsyncMock()
 
             # Execute with URL that will fail
             await process_ingestion_async(
