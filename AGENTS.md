@@ -306,6 +306,14 @@ These files define intended behavior; use them as the baseline for implementatio
 - **.context/Testing:** `testing.md` (Test strategy, CI pipeline)
 - **Protocol:** `widget_protocol.md` (Iframe communication)
 
+## Local Development
+`make dev-setup` then `make dev-up` starts Postgres (pgvector, port 15432), Redis (16379) and SeaweedFS S3 (18333)
+from `backend/docker-compose.dev.yml`; `make dev-api`, `make dev-worker`, `make dev-web` run the app on the host.
+`make dev-test` runs the backend suite on a separate `chatbot_test` database. Templates: `backend/.env.local.example`,
+`frontend/.env.local.example` (real `.env` files are gitignored). The DB is built from `schema.sql` and Alembic is
+stamped to head (the migration chain does not build an empty database). CI (`.github/workflows/ci.yml`) has job
+timeouts: a hung test must not run for hours.
+
 ## Build / Lint / Test Commands
 
 ### Backend (Python)

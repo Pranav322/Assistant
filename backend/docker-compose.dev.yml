@@ -1,0 +1,63 @@
+# Local development infrastructure: Postgres (pgvector), Redis and an S3-compatible store.
+# The API, worker and frontend run on your machine (see the Makefile at the repo root).
+# Everything here is throwaway: fixed dev passwords, nothing is exposed beyond 127.0.0.1.
+name: contextly-dev
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatbot
+      POSTGRES_USER: chatbot
+      POSTGRES_PASSWORD: chatbot
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs only the first time the volume is created (make dev-reset to redo it).
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatbot -d chatbot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # S3 stand-in for Cloudflare R2 (SeaweedFS, single-process mode).
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: mini -dir=/data
+    environment:
+      AWS_ACCESS_KEY_ID: devkey
+      AWS_SECRET_ACCESS_KEY: devsecret
+    ports:
+      - "127.0.0.1:18333:8333"
+    volumes:
+      - storage_data:/data
+
+  # One-shot: creates the bucket. Run with: docker compose run --rm storage-init
+  storage-init:
+    image: amazon/aws-cli:latest
+    profiles: ["init"]
+    depends_on:
+      - storage
+    environment:
+      AWS_ACCESS_KEY_ID: devkey
+      AWS_SECRET_ACCESS_KEY: devsecret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      sh -c "until aws --endpoint-url http://storage:8333 s3 ls >/dev/null 2>&1; do sleep 1; done;
+      aws --endpoint-url http://storage:8333 s3 mb s3://chatbot-files || true"
+
+volumes:
+  postgres_data:
+  storage_data:

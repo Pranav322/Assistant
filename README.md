@@ -24,25 +24,25 @@ The repository is organized into three main components:
  
 ---
 
-## Quick Start
+## Quick Start (local)
 
-We provide a helper script to get your local development environment (Database + Redis + Backend) up and running quickly.
+Prerequisites: Docker (or OrbStack), [uv](https://docs.astral.sh/uv/), Node with pnpm.
 
-### Prerequisites
-- Docker & Docker Compose
-- Node.js & npm/pnpm (for frontend)
-
-### 1. Start Development Environment
-Run the development setup script:
 ```bash
-./backend/scripts/dev_up.sh
+make dev-setup     # first time only: creates backend/.env and frontend/.env.local from the templates
+# fill in the blanks (Azure OpenAI keys, Firebase service-account path, Firebase web keys)
+make dev-up        # Postgres (pgvector), Redis and S3-compatible storage in Docker, plus DB setup
+make dev-api       # API on http://localhost:8001      (own terminal)
+make dev-worker    # background worker                  (own terminal)
+make dev-web       # frontend on http://localhost:3000  (own terminal)
 ```
-This script acts as a "one-stop shop" to:
-- Check for Docker and start Redis/Infrastructure.
-- Start the FastAPI backend on `http://localhost:8001`.
-- Start the Next.js frontend on `http://localhost:3000`.
 
-*Note: The first time you run this, you may need to install frontend dependencies manually if the script doesn't handle it, or just run `pnpm install` in `frontend/` once.*
+Other commands: `make dev-test` (backend tests on a separate `chatbot_test` database), `make dev-logs`,
+`make dev-down` (stop, keep data), `make dev-reset` (stop and delete local data). Run `make help` for the list.
+
+Local ports: Postgres 15432, Redis 16379, storage 18333. Sign-in uses the real Firebase project and AI uses
+your real Azure OpenAI resource; the database and file storage are local and throwaway. The `.env` files are
+gitignored. Production runs from `backend/docker-compose.yml` (see `AGENTS.md`).
 
 ---
 
