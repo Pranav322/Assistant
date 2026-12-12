@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TabsContent } from "@/components/ui/tabs";
 
+const PRESET_COLORS = ["#0f766e", "#0ea5e9", "#6366f1", "#f59e0b", "#ef4444", "#18181b"];
+
 type Props = {
   hasUnsavedChanges: boolean;
   isSavingBranding: boolean;
@@ -142,6 +144,26 @@ export function CustomizeTab({
                 </div>
                 <div className="space-y-2">
                   <Label>Primary Color</Label>
+                  <div className="flex items-center gap-1.5">
+                    {PRESET_COLORS.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`Use color ${hex}`}
+                        onClick={() => {
+                          setBotColor(hex);
+                          triggerAutoSave();
+                        }}
+                        className={cn(
+                          "h-6 w-6 rounded-full border transition-colors",
+                          botColor.toLowerCase() === hex
+                            ? "ring-primary ring-2 ring-offset-2"
+                            : "border-black/10"
+                        )}
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
                   <div className="flex items-center gap-2">
                     <Input
                       type="color"
@@ -190,17 +212,6 @@ export function CustomizeTab({
                   placeholder="How can I help you today?"
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Logo URL (Optional)</Label>
-                <Input
-                  value={logoUrl}
-                  onChange={(e) => {
-                    setLogoUrl(e.target.value);
-                    triggerAutoSave();
-                  }}
-                  placeholder="https://..."
-                />
-              </div>
             </CardContent>
           </Card>
 
@@ -246,21 +257,39 @@ export function CustomizeTab({
                   <p className="text-destructive text-xs">Maximum 500 characters allowed</p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label>System Prompt (Instructions)</Label>
-                <textarea
-                  className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[140px] w-full rounded-md border px-3 py-2 font-mono text-sm text-xs focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                  value={systemPrompt}
-                  onChange={(e) => {
-                    setSystemPrompt(e.target.value);
-                    triggerAutoSave();
-                  }}
-                  placeholder="You are a helpful assistant..."
-                />
-                <p className="text-muted-foreground text-[10px]">
-                  This guides the AI&apos;s tone and behavior.
-                </p>
-              </div>
+              <details className="group rounded-md border px-3 py-2">
+                <summary className="text-muted-foreground cursor-pointer text-sm select-none">
+                  More options: logo and instructions
+                </summary>
+                <div className="mt-4 space-y-4">
+                  <div className="space-y-2">
+                    <Label>Logo URL (Optional)</Label>
+                    <Input
+                      value={logoUrl}
+                      onChange={(e) => {
+                        setLogoUrl(e.target.value);
+                        triggerAutoSave();
+                      }}
+                      placeholder="https://..."
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>System Prompt (Instructions)</Label>
+                    <textarea
+                      className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[140px] w-full rounded-md border px-3 py-2 font-mono text-sm text-xs focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                      value={systemPrompt}
+                      onChange={(e) => {
+                        setSystemPrompt(e.target.value);
+                        triggerAutoSave();
+                      }}
+                      placeholder="You are a helpful assistant..."
+                    />
+                    <p className="text-muted-foreground text-[10px]">
+                      This guides the AI&apos;s tone and behavior.
+                    </p>
+                  </div>
+                </div>
+              </details>
             </CardContent>
           </Card>
 

@@ -201,6 +201,7 @@ export default function ProjectDetailPage() {
     triggerAutoSave,
     createKey,
     revokeKey,
+    updateProjectName,
     uploadFile,
     ingestUrlSubmit,
     confirmBulkDelete,
@@ -389,6 +390,8 @@ export default function ProjectDetailPage() {
           />
 
           <SettingsTab
+            projectName={project.name}
+            onRename={updateProjectName}
             usage={usage}
             deleteProject={() => void deleteProject()}
             deletingProject={deletingProject}

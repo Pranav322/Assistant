@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { apiRequest, API_BASE_URL } from "@/lib/api";
 import { getToken } from "@/lib/auth";
+import { normalizeOrigin } from "./utils";
 
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { ApiKey, IngestionStatusState, Project, Source } from "./types";
@@ -225,6 +226,24 @@ export function useProjectActions(params: Params) {
       } catch (err) {
         toast.error("Failed to revoke API key", { description: (err as Error).message });
       }
+    },
+    [projectId]
+  );
+
+  const updateProjectName = useCallback(
+    async (newName: string) => {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      const token = getToken();
+      if (!token) return;
+      await apiRequest(`/projects/${projectId}`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({ name: trimmed }),
+      });
+      await mutate(`/projects/${projectId}`);
+      await mutate("/projects");
+      toast.success("Name updated");
     },
     [projectId]
   );
@@ -480,9 +499,9 @@ export function useProjectActions(params: Params) {
       const token = getToken();
       if (!token) return;
 
-      const toAdd = newOriginInput.trim();
+      const toAdd = normalizeOrigin(newOriginInput);
       if (project.allowed_origins.includes(toAdd)) {
-        setOriginError("Origin already exists.");
+        setOriginError("This website is already added.");
         return;
       }
 
@@ -543,6 +562,7 @@ export function useProjectActions(params: Params) {
     triggerAutoSave,
     createKey,
     revokeKey,
+    updateProjectName,
     uploadFile,
     ingestUrlSubmit,
     handleSelectSource,

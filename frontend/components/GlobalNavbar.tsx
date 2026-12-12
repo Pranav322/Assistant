@@ -27,7 +27,16 @@ export function GlobalNavbar() {
             <span className="text-muted-foreground/30 flex-shrink-0">/</span>
             {projectName && (
               <>
-                <span className="text-foreground truncate font-medium">{projectName}</span>
+                {backHref ? (
+                  <Link
+                    href={backHref}
+                    className="text-foreground hover:text-primary truncate font-medium transition-colors"
+                  >
+                    {projectName}
+                  </Link>
+                ) : (
+                  <span className="text-foreground truncate font-medium">{projectName}</span>
+                )}
                 <span className="text-muted-foreground/30 flex-shrink-0">/</span>
               </>
             )}
