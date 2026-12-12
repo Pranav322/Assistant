@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
-import { Plus, Terminal, Settings2, Sparkles, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Plus, Sparkles, X } from "lucide-react";
 import { fetcher, apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
 import { useNavbar } from "@/components/NavbarContext";
@@ -22,6 +22,7 @@ type Project = {
 
 export default function ProjectsPage() {
   const { setTitle, setBackHref, setProjectName } = useNavbar();
+  const router = useRouter();
   const normalizeOrigin = (value: string) => {
     const trimmed = value.trim().replace(/\/+$/, "");
     if (!trimmed) return trimmed;
@@ -35,7 +36,7 @@ export default function ProjectsPage() {
   const { data: projects, error, isLoading, mutate } = useSWR<Project[]>("/projects", fetcher);
 
   const [name, setName] = useState("");
-  const [origin, setOrigin] = useState("https://contextly.live");
+  const [origin, setOrigin] = useState("");
   const [createError, setCreateError] = useState("");
   const [creatingProject, setCreatingProject] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -70,17 +71,19 @@ export default function ProjectsPage() {
     try {
       setCreatingProject(true);
       const normalizedOrigin = normalizeOrigin(origin);
-      await fetcher("/projects", {
+      const created = await fetcher<{ id: string; name: string }>("/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          allowed_origins: [normalizedOrigin],
+          allowed_origins: normalizedOrigin ? [normalizedOrigin] : [],
         }),
       });
       setName("");
+      setOrigin("");
       setIsModalOpen(false);
       mutate();
+      router.push(`/projects/${created.id}?title=${encodeURIComponent(created.name)}`);
     } catch (err) {
       setCreateError((err as Error).message);
     } finally {
@@ -93,12 +96,12 @@ export default function ProjectsPage() {
       <main className="animate-fade-in mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-8 lg:px-12">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Projects</h1>
-            <p className="text-muted-foreground">Manage your assistants and integrations.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Your chatbots</h1>
+            <p className="text-muted-foreground">Each chatbot answers from its own content.</p>
           </div>
           <Button onClick={() => setIsModalOpen(true)} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
-            New Project
+            New chatbot
           </Button>
         </div>
 
@@ -145,89 +148,74 @@ export default function ProjectsPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects?.map((project) => (
-              <div
+              <Link
                 key={project.id}
-                className="group bg-card hover:border-primary/20 relative flex flex-col justify-between overflow-hidden rounded-xl border p-5 shadow-sm transition-all hover:shadow-md"
+                href={`/projects/${project.id}?title=${encodeURIComponent(project.name)}`}
+                className="group bg-card hover:border-primary/40 flex items-center justify-between gap-4 rounded-xl border p-5 transition-colors"
               >
-                <Link
-                  href={`/projects/${project.id}?title=${encodeURIComponent(project.name)}`}
-                  className="space-y-3"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="bg-primary/5 text-primary flex h-10 w-10 items-center justify-center rounded-lg">
-                      <Terminal className="h-5 w-5" />
-                    </div>
-                    <Badge
-                      variant="secondary"
-                      className="font-mono text-[10px] tracking-wider uppercase opacity-70"
-                    >
-                      {project.id.slice(0, 8)}
-                    </Badge>
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="truncate font-semibold tracking-tight">{project.name}</h3>
-                    <p className="text-muted-foreground truncate text-sm">
-                      {project.allowed_origins?.[0] || "No origin set"}
-                    </p>
-                  </div>
-                </Link>
-                <div className="mt-4 flex items-center justify-between border-t pt-4 text-xs">
-                  <Link
-                    href={`/projects/${project.id}/?tab=settings&title=${encodeURIComponent(project.name)}`}
-                    className="text-muted-foreground group-hover:text-primary flex items-center transition-colors"
-                  >
-                    Configure <Settings2 className="ml-1 h-3 w-3" />
-                  </Link>
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold tracking-tight">{project.name}</h3>
+                  <p className="text-muted-foreground truncate text-sm">
+                    {project.allowed_origins?.[0]?.replace(/^https?:\/\//, "") || "No website yet"}
+                  </p>
                 </div>
-              </div>
+                <ArrowRight className="text-muted-foreground group-hover:text-primary h-4 w-4 shrink-0 transition-colors" />
+              </Link>
             ))}
             {projects?.length === 0 && (
-              <div className="bg-muted/10 animate-fade-in col-span-full flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed text-center">
-                <div className="bg-muted/30 mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-                  <Plus className="text-muted-foreground h-8 w-8" />
-                </div>
-                <h3 className="text-lg font-semibold">No projects yet</h3>
-                <p className="text-muted-foreground mt-2 mb-6 max-w-sm">
-                  Create your first RAG assistant to get started.
-                </p>
-                <Button onClick={() => setIsModalOpen(true)}>Create Project</Button>
+              <div className="bg-card col-span-full rounded-xl border p-8 sm:p-10">
+                <h3 className="text-xl font-semibold tracking-tight">
+                  Make your first chatbot in three steps
+                </h3>
+                <ol className="text-muted-foreground mt-5 space-y-3 text-sm">
+                  <li className="flex gap-3">
+                    <span className="text-foreground font-medium">1.</span> Give it a name
+                  </li>
+                  <li className="flex gap-3">
+                    <span className="text-foreground font-medium">2.</span> Paste a link or upload
+                    your docs
+                  </li>
+                  <li className="flex gap-3">
+                    <span className="text-foreground font-medium">3.</span> Try it, then copy one
+                    line of code onto your website
+                  </li>
+                </ol>
+                <Button className="mt-6" onClick={() => setIsModalOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create your chatbot
+                </Button>
               </div>
             )}
           </div>
         )}
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          title="Create New Project"
-        >
+        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="New chatbot">
           <form onSubmit={createProject} className="grid gap-6">
             <div className="grid gap-2">
-              <Label htmlFor="name">Project Name</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Documentation Assistant"
+                placeholder="e.g. Help center"
                 required
                 disabled={creatingProject}
                 className="col-span-3"
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="origin">Allowed Origin</Label>
+              <Label htmlFor="origin">Your website (optional)</Label>
               <Input
                 id="origin"
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
                 onBlur={() => setOrigin(normalizeOrigin(origin))}
-                placeholder="https://example.com"
+                placeholder="yoursite.com"
                 disabled={creatingProject}
                 className="col-span-3"
               />
               <p className="text-muted-foreground text-[0.8rem]">
-                The domain where you&apos;ll embed the chat widget. You can change this or add more
-                domains later in Project Settings.
+                Where you will put the chatbot. You can skip this and add it later.
               </p>
             </div>
             {createError && (
@@ -245,7 +233,7 @@ export default function ProjectsPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={creatingProject}>
-                {creatingProject ? "Creating..." : "Create Project"}
+                {creatingProject ? "Creating…" : "Create chatbot"}
               </Button>
             </div>
           </form>

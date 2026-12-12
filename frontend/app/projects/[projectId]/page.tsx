@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import useSWR from "swr";
 import { useParams, useSearchParams } from "next/navigation";
 import { apiRequest, API_BASE_URL, fetcher } from "@/lib/api";
@@ -14,7 +14,7 @@ import { useProjectActions } from "./useProjectActions";
 import { normalizeOrigin } from "./utils";
 import { CustomizeTab } from "./tabs/CustomizeTab";
 import { EmbedTab } from "./tabs/EmbedTab";
-import { KnowledgeBaseTab } from "./tabs/KnowledgeBaseTab";
+import { SetupTab } from "./tabs/SetupTab";
 import { SettingsTab } from "./tabs/SettingsTab";
 import type { ApiKey, IngestionStatusState, Project, Source } from "./types";
 
@@ -81,11 +81,9 @@ export default function ProjectDetailPage() {
   // Embed Configuration State
   const [embedMode, setEmbedMode] = useState<"popup" | "embedded">("popup");
 
-  const hasRedirectedToTryIt = useRef(false);
-  const prevCompletedCount = useRef<number | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("knowledge-base");
+  const [activeTab, setActiveTab] = useState("setup");
 
   // Branding & UX State
   const [botTitle, setBotTitle] = useState("");
@@ -124,8 +122,14 @@ export default function ProjectDetailPage() {
       setProjectName("Projects");
       setBackHref("/projects");
     }
-    if (tabFromUrl && ["knowledge-base", "embed", "customize", "settings"].includes(tabFromUrl)) {
-      setActiveTab(tabFromUrl);
+    const legacyTabs: Record<string, string> = {
+      "knowledge-base": "setup",
+      embed: "advanced",
+      settings: "advanced",
+    };
+    const nextTab = tabFromUrl ? (legacyTabs[tabFromUrl] ?? tabFromUrl) : null;
+    if (nextTab && ["setup", "customize", "advanced"].includes(nextTab)) {
+      setActiveTab(nextTab);
     }
   }, [searchParams, setBackHref, setProjectName, setTitle]);
 
@@ -207,29 +211,12 @@ export default function ProjectDetailPage() {
     }
   }, [project, tokenLoading, tokenError, generateWidgetToken, widgetToken]);
 
-  // Auto-redirect to "Embed" after first successful ingestion
-  useEffect(() => {
-    if (hasRedirectedToTryIt.current) return;
-    const completedCount = sources?.filter((s) => s.status === "completed").length ?? 0;
-    if (
-      prevCompletedCount.current !== null &&
-      completedCount > prevCompletedCount.current &&
-      completedCount >= 1
-    ) {
-      hasRedirectedToTryIt.current = true;
-      setActiveTab("embed");
-    }
-    prevCompletedCount.current = completedCount;
-  }, [sources]);
-
   const {
     triggerAutoSave,
     createKey,
     revokeKey,
     uploadFile,
     ingestUrlSubmit,
-    handleSelectSource,
-    handleSelectAll,
     confirmBulkDelete,
     openDeleteModal,
     confirmDeleteSource,
@@ -325,17 +312,6 @@ export default function ProjectDetailPage() {
     }
   })();
 
-  const ITEMS_PER_PAGE = 10;
-  const totalPages = Math.ceil((sources?.length ?? 0) / ITEMS_PER_PAGE);
-  const paginatedSources = (sources ?? []).slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
   const previewOrigin = originValue;
   const previewToken = widgetToken || "<WIDGET_TOKEN>";
   const previewSnippet = `${widgetBaseUrl}/widget?project_id=${project.id}&projectId=${project.id}&origin=${encodeURIComponent(previewOrigin)}&token=${previewToken}&mode=${embedMode}`;
@@ -346,16 +322,19 @@ export default function ProjectDetailPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
           <div className="relative -mx-4 w-full overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             <TabsList className="bg-muted/50 inline-flex h-auto w-auto justify-start rounded-lg p-1">
-              <TabsTrigger value="knowledge-base">Knowledge Base</TabsTrigger>
-              <TabsTrigger value="customize">Customize</TabsTrigger>
-              <TabsTrigger value="embed">Embed</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+              <TabsTrigger value="setup">Setup</TabsTrigger>
+              <TabsTrigger value="customize">Look and feel</TabsTrigger>
+              <TabsTrigger value="advanced">Advanced</TabsTrigger>
             </TabsList>
             {/* Mobile scroll indicator */}
             <div className="from-background pointer-events-none absolute top-0 right-0 bottom-2 w-8 bg-gradient-to-l to-transparent sm:hidden" />
           </div>
 
-          <KnowledgeBaseTab
+          <SetupTab
+            projectId={project.id}
+            widgetBaseUrl={widgetBaseUrl}
+            embedMode={embedMode}
+            allowedOrigins={project.allowed_origins ?? []}
             uploading={uploading}
             fileInputKey={fileInputKey}
             selectedFile={selectedFile}
@@ -369,23 +348,18 @@ export default function ProjectDetailPage() {
             ingestUrlSubmit={() => void ingestUrlSubmit()}
             urlIngestError={urlIngestError}
             sources={sources}
-            selectedSources={selectedSources}
-            openBulkDeleteModal={() => setIsBulkDeleteModalOpen(true)}
-            handleSelectAll={handleSelectAll}
-            paginatedSources={paginatedSources}
-            handleSelectSource={handleSelectSource}
             openDeleteModal={openDeleteModal}
             deletingSourceId={deletingSourceId}
-            itemsPerPage={ITEMS_PER_PAGE}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            handlePageChange={handlePageChange}
+            createKey={createKey}
+            creatingKey={creatingKey}
+            keyError={error}
+            freshKey={freshKey}
+            hasKeys={(keys ?? []).some((k) => !k.revoked_at)}
+            goToAdvanced={() => setActiveTab("advanced")}
           />
 
           <EmbedTab
             projectId={project.id}
-            widgetBaseUrl={widgetBaseUrl}
-            embedMode={embedMode}
             newOriginInput={newOriginInput}
             setNewOriginInput={setNewOriginInput}
             handleAddOrigin={handleAddOrigin}
@@ -399,7 +373,6 @@ export default function ProjectDetailPage() {
             creatingKey={creatingKey}
             error={error}
             freshKey={freshKey}
-            apiBaseUrl={apiBaseUrl}
             keys={keys}
             revokeKey={revokeKey}
           />

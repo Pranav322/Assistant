@@ -23,7 +23,7 @@ type Props = {
 
 export function SettingsTab({ usage, deleteProject, deletingProject }: Props) {
   return (
-    <TabsContent value="settings" className="space-y-8">
+    <TabsContent value="advanced" className="space-y-8">
       <Card className="from-primary/5 to-primary/10 border-primary/20 bg-gradient-to-r">
         <CardHeader>
           <CardTitle className="text-primary flex items-center gap-2">

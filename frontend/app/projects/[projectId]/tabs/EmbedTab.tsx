@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ExternalLink, Globe, Key, Loader2, Plus, Rocket, Trash2, X } from "lucide-react";
+import { ExternalLink, Globe, Key, Loader2, Plus, Trash2, X } from "lucide-react";
 
 import CopyBlock from "@/components/CopyBlock";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,13 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -43,8 +31,6 @@ import type { ApiKey } from "../types";
 
 type Props = {
   projectId: string;
-  widgetBaseUrl: string;
-  embedMode: "popup" | "embedded";
   newOriginInput: string;
   setNewOriginInput: (value: string) => void;
   handleAddOrigin: (e: FormEvent) => void;
@@ -58,7 +44,6 @@ type Props = {
   creatingKey: boolean;
   error: string;
   freshKey: ApiKey | null;
-  apiBaseUrl: string;
   keys: ApiKey[] | undefined;
   revokeKey: (id: string) => void;
 };
@@ -71,8 +56,6 @@ type SlugData = {
 
 export function EmbedTab({
   projectId,
-  widgetBaseUrl,
-  embedMode,
   newOriginInput,
   setNewOriginInput,
   handleAddOrigin,
@@ -86,7 +69,6 @@ export function EmbedTab({
   creatingKey,
   error,
   freshKey,
-  apiBaseUrl,
   keys,
   revokeKey,
 }: Props) {
@@ -160,25 +142,16 @@ export function EmbedTab({
 
   const publicUrl = slugData?.public_url ?? null;
   const activeKeys = (keys ?? []).filter((k) => !k.revoked_at);
-  const snippetKey = freshKey?.api_key || "YOUR_API_KEY";
-
-  const embedSnippet = `<script
-  src="${widgetBaseUrl}/embed.js"
-  data-project-id="${projectId}"
-  data-api-key="${snippetKey}"${embedMode !== "popup" ? `\n  data-mode="${embedMode}"` : ""}
-  defer
-></script>`;
 
   return (
-    <TabsContent value="embed" className="space-y-8">
-      {/* Step 1 — API Keys: needed before the snippet below means anything */}
+    <TabsContent value="advanced" className="space-y-8">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5" /> API Keys
+            <Key className="h-5 w-5" /> API keys
           </CardTitle>
           <CardDescription>
-            Create a key to authenticate your widget, ingestion, and chat API calls.
+            Keys let your website and your own code use this chatbot. Setup creates one for you.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -210,8 +183,8 @@ export function EmbedTab({
                 <CopyBlock value={freshKey.api_key} className="break-all whitespace-pre-wrap" />
               </div>
               <p className="text-muted-foreground mt-2 text-xs italic">
-                Important: Copy this key now. It will not be shown again — the snippet below
-                already uses it.
+                Important: Copy this key now. It will not be shown again — the snippet below already
+                uses it.
               </p>
             </div>
           )}
@@ -276,13 +249,12 @@ export function EmbedTab({
         </CardContent>
       </Card>
 
-      {/* Step 2 — Allowed Origins: which domains may use the key above */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Globe className="h-5 w-5" /> Allowed Origins
+            <Globe className="h-5 w-5" /> Allowed websites
           </CardTitle>
-          <CardDescription>Whitelist domains where your widget can load.</CardDescription>
+          <CardDescription>Your chatbot only loads on these websites.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleAddOrigin} className="flex gap-2">
@@ -307,7 +279,10 @@ export function EmbedTab({
             {allowedOrigins.length > 0 ? (
               allowedOrigins.map((origin) => (
                 <div key={origin} className="group flex items-center justify-between p-2.5 text-sm">
-                  <span className="mr-2 block min-w-0 flex-1 truncate font-mono text-xs" title={origin}>
+                  <span
+                    className="mr-2 block min-w-0 flex-1 truncate font-mono text-xs"
+                    title={origin}
+                  >
                     {origin}
                   </span>
                   <Button
@@ -330,77 +305,14 @@ export function EmbedTab({
         </CardContent>
       </Card>
 
-      {/* Step 3 — the snippet itself, using the real key from above */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Rocket className="h-4 w-4" /> Add to your website
-          </CardTitle>
-          <CardDescription>
-            Paste this before the closing <code>&lt;/body&gt;</code> tag.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <CopyBlock value={embedSnippet} className="text-xs" />
-
-          <Accordion type="single" collapsible>
-            <AccordionItem value="full-example" className="border-b-0">
-              <AccordionTrigger className="py-2 text-sm hover:no-underline">
-                Show a full HTML example with a custom trigger button
-              </AccordionTrigger>
-              <AccordionContent>
-                <CopyBlock
-                  value={`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>My Site with Contextly Chatbot</title>
-  <style>
-    .chat-trigger-btn {
-      position: fixed; bottom: 20px; right: 20px;
-      background: #0f766e; color: white; border: none;
-      padding: 14px 24px; border-radius: 50px; cursor: pointer;
-      font-weight: 600; box-shadow: 0 4px 20px rgba(15,118,110,.4);
-    }
-  </style>
-</head>
-<body>
-  <h1>Welcome</h1>
-  <button class="chat-trigger-btn" onclick="ChatbotWidget?.toggle()">💬 Chat with us</button>
-
-${embedSnippet}
-</body>
-</html>`}
-                  className="text-xs"
-                />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-
-          <p className="text-muted-foreground text-xs">
-            Need to ingest documents or query chat directly from a server? Use the same key with{" "}
-            <code className="bg-muted rounded px-1 py-0.5 font-mono">
-              curl -H &quot;x-api-key: {snippetKey}&quot; {apiBaseUrl}/ingestion/url?project_id=
-              {projectId}
-            </code>
-            .
-          </p>
-        </CardContent>
-      </Card>
-
       {/* No-code alternative */}
       <Card className="border-dashed">
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Globe className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <Globe className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
               <div>
-                <CardTitle className="text-sm font-medium leading-tight">
-                  Or, share a direct link — no code needed
-                </CardTitle>
-                <Badge variant="outline" className="mt-1 text-[10px]">
-                  Optional
-                </Badge>
+                <CardTitle className="text-sm leading-tight font-medium">Share link</CardTitle>
               </div>
             </div>
             <Switch
@@ -411,14 +323,14 @@ ${embedSnippet}
             />
           </div>
           <CardDescription className="mt-1 text-xs">
-            A standalone page for sharing — not for embedding into your site.
+            A standalone chat page you can send to anyone.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-3">
           {publicUrl && slugData?.public_chat_enabled ? (
             <div className="space-y-1.5">
-              <div className="truncate rounded-md border bg-muted/30 px-2.5 py-2 font-mono text-[11px]">
+              <div className="bg-muted/30 truncate rounded-md border px-2.5 py-2 font-mono text-[11px]">
                 {publicUrl}
               </div>
               <div className="flex gap-1.5">
@@ -440,7 +352,7 @@ ${embedSnippet}
           ) : (
             <div
               className={cn(
-                "rounded-md border bg-muted/30 px-2.5 py-2 text-[11px] text-muted-foreground",
+                "bg-muted/30 text-muted-foreground rounded-md border px-2.5 py-2 text-[11px]",
                 slugData?.public_chat_enabled === false && "opacity-50"
               )}
             >
@@ -451,7 +363,7 @@ ${embedSnippet}
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-[11px] font-medium text-muted-foreground">Slug</Label>
+            <Label className="text-muted-foreground text-[11px] font-medium">Slug</Label>
             <div className="flex gap-1.5">
               <Input
                 value={slugInput}
@@ -471,8 +383,8 @@ ${embedSnippet}
                 Save
               </Button>
             </div>
-            {slugError && <p className="text-[11px] text-destructive">{slugError}</p>}
-            <p className="text-[10px] text-muted-foreground">
+            {slugError && <p className="text-destructive text-[11px]">{slugError}</p>}
+            <p className="text-muted-foreground text-[10px]">
               contextly.live/chat/<span className="text-foreground">{slugInput || "…"}</span>
             </p>
           </div>
