@@ -24,6 +24,7 @@ with patch("dramatiq.brokers.redis.RedisBroker") as MockRedisBroker:
     from app.core.config import settings
     from app.main import app
     from app.models import Base
+    from app.services.storage import StorageService
 
 
 class FakeRedis:
@@ -142,14 +143,19 @@ async def client(db) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides[get_redis] = lambda: FakeRedis()
 
     # Mock StorageService globally for all tests using this client
-    with patch("app.services.storage.StorageService") as MockStorage:
-        mock_instance = MockStorage.return_value
-        mock_instance.upload_file = AsyncMock(return_value="mock/path/to/file")
-        mock_instance.get_file = AsyncMock(return_value=b"mock content")
-        mock_instance.delete_file = AsyncMock(return_value=True)
-        # Also mock S3 healthcheck
-        mock_instance.health_check = AsyncMock(return_value=True)
-
+    # Patch the methods on the class itself: endpoints import the class by name
+    # (`from app.services.storage import StorageService`), so replacing the class in
+    # one module would miss the others and tests that patch a single method.
+    with (
+        patch.object(
+            StorageService, "upload_file", AsyncMock(return_value="mock/path/to/file")
+        ),
+        patch.object(
+            StorageService, "get_file", AsyncMock(return_value=b"mock content")
+        ),
+        patch.object(StorageService, "delete_file", AsyncMock(return_value=True)),
+        patch.object(StorageService, "health_check", AsyncMock(return_value=True)),
+    ):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as c:
