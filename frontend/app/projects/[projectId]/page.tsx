@@ -320,6 +320,7 @@ export default function ProjectDetailPage() {
           <SetupTab
             projectId={project.id}
             widgetBaseUrl={widgetBaseUrl}
+            apiBaseUrl={apiBaseUrl}
             embedMode={embedMode}
             allowedOrigins={project.allowed_origins ?? []}
             uploading={uploading}
