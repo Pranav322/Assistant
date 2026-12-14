@@ -27,6 +27,7 @@ import type { ApiKey, Source } from "../types";
 type Props = {
   projectId: string;
   widgetBaseUrl: string;
+  apiBaseUrl: string;
   embedMode: "popup" | "embedded";
   allowedOrigins: string[];
   // Step 1: content
@@ -111,6 +112,7 @@ export function SetupTab(props: Props) {
   const {
     projectId,
     widgetBaseUrl,
+    apiBaseUrl,
     embedMode,
     allowedOrigins,
     uploading,
@@ -164,6 +166,7 @@ export function SetupTab(props: Props) {
   const snippet = `<script
   src="${widgetBaseUrl}/embed.js"
   data-project-id="${projectId}"
+  data-api-base-url="${apiBaseUrl}"
   data-api-key="${key || "YOUR_API_KEY"}"${embedMode !== "popup" ? `\n  data-mode="${embedMode}"` : ""}
   defer
 ></script>`;

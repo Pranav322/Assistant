@@ -33,7 +33,7 @@ if (apiOrigin.startsWith("https://")) {
   connectSrc.push(apiOrigin.replace("https://", "wss://"));
 }
 
-const cspHeader = `
+const buildCsp = (frameAncestors: string) => `
     default-src 'self';
     connect-src ${connectSrc.join(" ")} https://api.razorpay.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://lumberjack.razorpay.com;
     script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://checkout.razorpay.com https://apis.google.com https://www.gstatic.com https://*.firebaseapp.com;
@@ -45,7 +45,7 @@ const cspHeader = `
     base-uri 'self';
     form-action 'self';
     frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://apis.google.com https://*.firebaseapp.com;
-    frame-ancestors 'none';
+    frame-ancestors ${frameAncestors};
     upgrade-insecure-requests;
 `;
 
@@ -63,34 +63,44 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [
+    const sharedHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       {
-        source: "/(.*)",
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+      },
+      {
+        key: "Strict-Transport-Security",
+        value: "max-age=63072000; includeSubDomains; preload",
+      },
+    ];
+
+    return [
+      // /widget is embedded in iframes on customer sites, so it must be frameable.
+      // Origin checks are enforced by the widget token (allowed_origins), not framing headers.
+      {
+        source: "/widget",
         headers: [
           {
             key: "Content-Security-Policy",
-            value: cspHeader.replace(/\n/g, ""),
+            value: buildCsp("*").replace(/\n/g, ""),
+          },
+          ...sharedHeaders,
+        ],
+      },
+      {
+        source: "/((?!widget$|widget/).*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: buildCsp("'none'").replace(/\n/g, ""),
           },
           {
             key: "X-Frame-Options",
             value: "DENY",
           },
-          {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
-          },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
-          },
-          {
-            key: "Strict-Transport-Security",
-            value: "max-age=63072000; includeSubDomains; preload",
-          },
+          ...sharedHeaders,
         ],
       },
     ];
